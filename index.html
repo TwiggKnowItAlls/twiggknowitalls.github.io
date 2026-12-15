@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Know-It-Alls trivia night</title>
+<meta name="claude:search" content="A family trivia board game in the style of a TV quiz show. Two to eight players share one computer, buzz in with their own key, pick clues worth points, make wagers and play a final question. It has 74 topics and 740 clues and remembers which ones have been played. Teal game-show look with a yellow board and cartoon contestants in glasses.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--teal:#0b7a78;--ray:#0a6f6f;--plum:#2a1238;--slot:#3c1f4e;--sun:#ffd23f;--coral:#ff5a4e;--white:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--plum);font:500 17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;background:var(--teal) repeating-conic-gradient(from 0deg at 50% 115%,var(--ray) 0 6deg,var(--teal) 6deg 12deg) fixed}
+h1,h2,.big{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 18px;font-weight:800;cursor:pointer;background:var(--white);color:var(--plum)}
+button.go{background:var(--coral);color:#2a0b12;font-size:20px;padding:12px 28px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px var(--plum)}
+input,select{font-size:17px;min-height:44px;border:2px solid var(--plum);border-radius:10px;padding:6px 12px;background:#fff;width:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#setup{max-width:1180px;margin:auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 40px;display:grid;gap:22px}
+#setup h1{color:#fff;font-size:clamp(40px,7vw,72px)}
+#setup>p{color:#fff;margin:-10px 0 0;max-width:60ch;font-size:18px}
+#cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.seat{position:relative;background:var(--white);border-radius:18px;padding:0 12px 12px;margin-top:52px;text-align:center}
+.seat svg{width:112px;height:112px;margin-top:-52px;display:block;margin-inline:auto}
+.seat input{text-align:center;font-weight:800}
+.seat small{display:block;margin-top:8px;font-size:14px}
+.seat .rm{position:absolute;right:4px;top:4px;padding:0;width:44px;background:none;font-size:22px}
+kbd{display:inline-block;min-width:28px;padding:1px 8px;border-radius:7px;background:var(--plum);color:#fff;font:800 15px/1.5 Figtree,sans-serif;text-align:center}
+#opts{background:var(--sun);border-radius:22px;padding:20px clamp(16px,3vw,28px);display:grid;gap:16px}
+#opts .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+#opts label b{display:block;margin-bottom:4px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;gap:8px}
+summary::after{content:"Show";text-decoration:underline;font-weight:700}details[open] summary::after{content:"Hide"}
+#topics{display:flex;flex-wrap:wrap;gap:10px}
+#topics label{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:4px 14px 4px 10px;min-height:44px;font-weight:700;cursor:pointer}
+#topics input{width:20px;min-height:20px;height:20px;accent-color:var(--plum);padding:0}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+</style>
+<main id="setup">
+  <h1>Know-It-Alls</h1>
+  <p>Pick a clue, hit your key, say your answer out loud. One computer, 74 topics, 740 clues.</p>
+  <div id="cast"></div>
+  <div id="opts">
+    <div class="row">
+      <label><b>Game length</b><select id="o-len"><option value="2">Full (two boards)</option><option value="1">Quick (one board)</option></select></label>
+      <label><b>Who answers</b><select id="o-mode"><option value="buzz">Fastest to buzz in</option><option value="turns">Take turns, with steals</option></select></label>
+      <label><b>Time to answer</b><select id="o-time"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="0">No timer</option></select></label>
+      <label><b>Wrong answers</b><select id="o-pen"><option value="1">Lose the points</option><option value="0">Lose nothing</option></select></label>
+    </div>
+    <details><summary>Choose topic groups</summary><div id="topics"></div></details>
+    <div class="acts"><button class="go" id="start">Start the game</button><button id="addp">Add a player</button><span id="left"></span><button id="wipe">Make all clues new again</button></div>
+  </div>
+</main>
+
+<style>
+#game{height:100%;min-height:560px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:10px max(1.5vw,12px);max-width:1500px;margin:auto}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#fff}
+#bar h2{font-size:clamp(22px,2.6vw,32px);margin-right:auto}
+#bar button{background:var(--plum);color:#fff;font-size:15px;padding:6px 14px}
+#stage{background:var(--plum);border-radius:22px;padding:clamp(6px,.9vw,14px);display:grid;overflow:auto}
+#board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,.6vw,9px)}
+.col{display:grid;grid-template-rows:minmax(84px,1.25fr) repeat(5,minmax(44px,1fr));gap:inherit}
+.head{background:#fff;border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:400 clamp(14px,1.55vw,23px)/1.08 "Lilita One",Figtree,sans-serif}
+.head button{min-height:30px;padding:2px 12px;margin-top:5px;font:800 13px Figtree,sans-serif;background:#f3e3ff;border-radius:8px}
+.tile{background:var(--sun);border-radius:12px;padding:0;font:400 clamp(22px,3.2vw,46px)/1 "Lilita One",Figtree,sans-serif;box-shadow:inset 0 -5px 0 #e0a800;transition:transform .12s}
+.tile:hover:not(:disabled){transform:translateY(-3px);background:#ffe07a}
+.tile:disabled{background:var(--slot);box-shadow:none;opacity:1}
+#pods{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding-top:26px}
+.pod{position:relative;background:#fff;border-radius:16px;padding:6px 8px 8px;min-height:74px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 8px;text-align:left;line-height:1.15;font-weight:800}
+.pod svg{width:clamp(48px,6vw,84px);height:clamp(48px,6vw,84px);margin-top:-26px;grid-row:span 2}
+.pod .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.pod .s{font:400 clamp(20px,2.2vw,30px)/1 "Lilita One",Figtree,sans-serif}
+.pod .s.neg{color:#b3121d}
+.pod kbd{position:absolute;right:8px;top:-13px}
+.pod.ctl{background:var(--sun)}.pod.in{background:var(--plum);color:#fff}.pod.in .neg{color:#ffb3ab}.pod.in kbd{background:var(--coral);color:#2a0b12}
+.pod.in svg{animation:hop .45s 2}@keyframes hop{50%{transform:translateY(-12px)}}
+.card{background:var(--sun);border-radius:14px;padding:clamp(16px,3vw,40px);display:grid;grid-template-rows:auto 1fr auto;gap:14px;text-align:center;align-items:center;overflow:auto}
+.card .top{font-weight:800;font-size:clamp(17px,1.7vw,24px)}
+.card .top span{display:block;font-weight:500;font-size:.85em}
+.card .q{font-size:clamp(27px,4.3vw,62px);line-height:1.12;max-width:24ch;margin:auto}
+.card .a{background:var(--plum);color:#fff;border-radius:14px;padding:12px 24px;font-size:clamp(24px,3.4vw,48px);margin:18px auto 0;width:fit-content;max-width:100%}
+.card .acts{justify-content:center}
+#tb{height:14px;background:#fff;border-radius:7px;overflow:hidden;max-width:640px;width:100%;margin:auto}#tb i{display:block;height:100%;background:var(--coral);width:100%}
+.judge{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.judge div{background:#fff;border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;font-weight:800;flex-wrap:wrap;justify-content:center}
+.judge button{background:#eee3f5}.judge button[aria-pressed=true].y{background:#0b7a53;color:#fff}.judge button[aria-pressed=true].n{background:#b3121d;color:#fff}
+.bet{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.bet label{background:#fff;border-radius:14px;padding:10px 14px;font-weight:800;width:210px;text-align:left}.bet small{display:block;font-weight:500;font-size:14px}
+.hide{-webkit-text-security:disc}
+.win{display:flex;align-items:end;justify-content:center;gap:clamp(8px,2vw,24px);flex-wrap:wrap}
+.win div{background:#fff;border-radius:16px 16px 0 0;width:clamp(110px,15vw,180px);padding:0 8px 10px;font-weight:800}
+.win svg{width:100%;max-width:130px;margin-top:-34px}.win .big{font-size:30px}
+dialog{border:0;border-radius:20px;padding:24px;max-width:min(460px,92vw);width:100%;color:var(--plum);background:#fff}dialog::backdrop{background:#2a1238b3}
+dialog h2{font-size:30px;margin-bottom:12px}dialog label{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;margin-bottom:8px;font-weight:700}dialog button:not(.go){background:#eee3f5}
+@media(max-width:640px){
+ #game{height:auto;min-height:100%}#board{grid-template-columns:minmax(0,1fr);gap:12px}
+ .col{grid-template:auto 52px/repeat(5,minmax(0,1fr));gap:5px}.head{grid-column:1/-1;flex-direction:row;gap:10px;font-size:18px;padding:4px 8px;min-height:44px}.head button{margin:0}
+ .tile{font-size:20px}#pods{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.card{min-height:440px}
+}
+</style>
+<main id="game" hidden>
+  <div id="bar"><h2 id="rname"></h2><button id="b-undo">Undo last score</button><button id="b-fix">Fix scores</button><button id="b-skip">Skip ahead</button><button id="b-snd"></button><button id="b-full">Full screen</button><button id="b-quit">End game</button></div>
+  <div id="stage" aria-live="polite"></div>
+  <div id="pods"></div>
+</main>
+<dialog id="dlg"></dialog>
+
+<script id="clues" type="text/plain">
+@Movies and TV
+#Movie plots, badly explained~Name the movie
+A girl lands in a strange place, flattens a local, then teams up with three strangers to finish off her sister.|The Wizard of Oz
+A nervous dad crosses an entire ocean because his kid wouldn't listen.|Finding Nemo
+A family forgets one kid, who spends the holidays injuring two burglars.|Home Alone
+A rich man's new theme park has serious problems with its animal enclosures.|Jurassic Park
+A man on a park bench tells strangers his entire life story.|Forrest Gump
+An elderly widower takes his whole house on vacation to avoid the retirement home.|Up
+A grumpy weatherman has to repeat the same day until he learns to be nice.|Groundhog Day
+Nine coworkers set off on a very long walk to throw away some jewelry.|The Lord of the Rings (The Fellowship of the Ring)
+A writer takes a quiet winter job at a hotel and gets almost no writing done.|The Shining
+A man who can't form new memories solves a mystery with Polaroids and tattoos.|Memento
+#'80s movies
+What make of car is the time machine in Back to the Future?|A DeLorean
+What candy does Elliott use to lure E.T.?|Reese's Pieces
+What giant, smiling monster stomps through New York at the end of Ghostbusters?|The Stay Puft Marshmallow Man
+Tom Cruise plays a Navy pilot called Maverick in what 1986 movie?|Top Gun
+Five high schoolers spend a Saturday in detention in what 1985 movie?|The Breakfast Club
+In The Karate Kid, Mr. Miyagi teaches blocking moves with what two-part car chore?|Wax on, wax off
+What is the name of the skyscraper in Die Hard?|Nakatomi Plaza
+What 1987 movie is about a girl nicknamed Baby at a Catskills resort?|Dirty Dancing
+Who directed Blade Runner?|Ridley Scott
+In The Princess Bride, what unusual feature identifies the man who killed Inigo Montoya's father?|He has six fingers on one hand
+#'90s movies
+Who played Jack in Titanic?|Leonardo DiCaprio
+In The Matrix, what color pill does Neo swallow?|Red
+What is the name of the boy who owns Woody and Buzz in Toy Story?|Andy
+In Jurassic Park, dinosaur DNA came from mosquitoes trapped in what?|Amber
+What is the first rule of Fight Club?|You do not talk about Fight Club
+Which two actors play the hitmen Vincent and Jules in Pulp Fiction?|John Travolta and Samuel L. Jackson
+What 1995 teen comedy is a modern take on Jane Austen's Emma?|Clueless
+Who plays Andy, the banker sent to prison in The Shawshank Redemption?|Tim Robbins
+What job does Marge Gunderson have in Fargo?|Police chief
+What movie beat Saving Private Ryan for the Best Picture Oscar?|Shakespeare in Love
+#Movies since 2000
+In Mean Girls, what color do they wear on Wednesdays?|Pink
+Greta Gerwig directed a 2023 hit about what famous doll?|Barbie
+What is the name of the moon where Avatar takes place?|Pandora
+Who won an Oscar for playing the Joker in The Dark Knight?|Heath Ledger
+What is the full name of the heroine of The Hunger Games?|Katniss Everdeen
+In Inception, what small object does Cobb spin to check whether he's dreaming?|A top
+What 2019 South Korean film was the first not in English to win Best Picture?|Parasite
+Who wrote and directed Get Out?|Jordan Peele
+Who won an Oscar for playing an oilman in There Will Be Blood?|Daniel Day-Lewis
+What movie really won Best Picture the night La La Land was announced by mistake?|Moonlight
+#Animated movies
+What is the name of the snowman in Frozen?|Olaf
+What kind of animal is Shrek's talkative sidekick?|A donkey
+In The Lion King, what does "hakuna matata" mean?|No worries
+What is the name of the rat who cooks in Ratatouille?|Remy
+Name four of the five emotions in the first Inside Out.|Any four of Joy, Sadness, Anger, Fear and Disgust
+What living thing does WALL-E find and put in an old boot?|A small plant
+What was Disney's first full-length animated feature, released in 1937?|Snow White and the Seven Dwarfs
+What Japanese studio made Spirited Away and My Neighbor Totoro?|Studio Ghibli
+What is the superhero family's last name in The Incredibles?|Parr
+What was the first animated film nominated for the Best Picture Oscar?|Beauty and the Beast
+#Sitcoms
+What coffee shop do the characters hang out in on Friends?|Central Perk
+What paper company employs everyone on the American version of The Office?|Dunder Mifflin
+What sitcom is set in a Boston bar "where everybody knows your name"?|Cheers
+Where does Homer Simpson work?|A nuclear power plant
+In The Fresh Prince of Bel-Air, what city was Will born and raised in?|Philadelphia (West Philadelphia)
+In what city do The Golden Girls live?|Miami
+What is Kramer's first name on Seinfeld?|Cosmo
+What Indiana town is the setting for Parks and Recreation?|Pawnee
+During what war is M*A*S*H set?|The Korean War
+On Arrested Development, where does George Sr. say there is always money?|In the banana stand
+#TV dramas
+In Breaking Bad, what subject did Walter White teach?|Chemistry
+In Stranger Things, what is the dark alternate dimension called?|The Upside Down
+What seat is everyone fighting over in Game of Thrones?|The Iron Throne
+The Sopranos is set in what state?|New Jersey
+What children's game do the players face first in Squid Game?|Red Light, Green Light
+What are the last names of the two FBI agents on The X-Files?|Mulder and Scully
+In 1980, TV viewers spent months asking who shot what Dallas character?|J.R. Ewing
+What industry does Don Draper work in on Mad Men?|Advertising
+The Wire takes place in what American city?|Baltimore
+Who is the captain on Star Trek: Voyager?|Kathryn Janeway
+#Superheroes
+What city does Batman protect?|Gotham City
+What is Spider-Man's real name in the original comics?|Peter Parker
+What planet was Superman born on?|Krypton
+What happens to someone caught in Wonder Woman's golden lasso?|They have to tell the truth
+What fictional African country does Black Panther rule?|Wakanda
+What metal is Captain America's shield made from in the Marvel movies?|Vibranium
+What metal coats Wolverine's claws?|Adamantium
+What is Deadpool's real name?|Wade Wilson
+What is the name of Thor's hammer?|Mjolnir
+What is Superman's birth name?|Kal-El
+#Scary movies
+What 1975 movie made people afraid to go swimming at the beach?|Jaws
+What sport's mask does Jason Voorhees wear?|Hockey
+Where does Freddy Krueger attack his victims?|In their dreams
+What does the boy in The Sixth Sense say he can see?|Dead people
+What is the name of the clown in Stephen King's It?|Pennywise
+Norman runs what motel in Psycho?|The Bates Motel
+Who won an Oscar for playing Hannibal Lecter in The Silence of the Lambs?|Anthony Hopkins
+What is the name of the killer's ghostly costume in the Scream movies?|Ghostface
+What is the name of the hotel in The Shining?|The Overlook Hotel
+Who directed the original Halloween in 1978?|John Carpenter
+#Video games
+What is the name of Mario's brother?|Luigi
+In what game do you stack falling blocks to clear lines?|Tetris
+What green Minecraft monster sneaks up and explodes?|A Creeper
+How many ghosts chase Pac-Man?|Four
+What is the hero's name in The Legend of Zelda?|Link
+What 1972 Atari game was a simple version of table tennis?|Pong
+Master Chief is the hero of what series?|Halo
+What is the name of Sonic's two-tailed fox friend?|Tails (Miles Prower)
+How many Pokémon were in the original generation?|151
+In what arcade game did Mario first appear?|Donkey Kong
+#Fantasy and sci-fi worlds
+What is the name of Harry Potter's owl?|Hedwig
+Who is Luke Skywalker's father?|Darth Vader (Anakin Skywalker)
+What does Gollum call the ring?|My precious
+Draco Malfoy belongs to what Hogwarts house?|Slytherin
+What is the name of Han Solo's ship?|The Millennium Falcon
+Who guards the Wall in Game of Thrones?|The Night's Watch
+What is the full name of Frodo's loyal gardener?|Samwise Gamgee
+Who makes it "always winter but never Christmas" in Narnia?|The White Witch (Jadis)
+What is the desert planet in Dune called?|Arrakis
+Who wrote the Discworld books?|Terry Pratchett
+@Music
+#'70s music
+What Swedish group sang "Dancing Queen"?|ABBA
+What band recorded "Bohemian Rhapsody"?|Queen
+What band recorded "Hotel California"?|The Eagles
+The Bee Gees' "Stayin' Alive" comes from what movie's soundtrack?|Saturday Night Fever
+Who recorded "Superstition"?|Stevie Wonder
+Who sang "I Will Survive"?|Gloria Gaynor
+What 1977 Fleetwood Mac album includes "Dreams" and "Go Your Own Way"?|Rumours
+What 1973 Pink Floyd album has a prism on the cover?|The Dark Side of the Moon
+What Led Zeppelin song about a lady buying her way upward runs about eight minutes?|Stairway to Heaven
+Who wrote and recorded the 1971 album Tapestry?|Carole King
+#'80s music
+What 1982 Michael Jackson album is one of the best-selling of all time?|Thriller
+What 1984 Prince movie and album share a colorful title?|Purple Rain
+Who sang "I Wanna Dance with Somebody"?|Whitney Houston
+Who sang "Material Girl"?|Madonna
+What a-ha song has a video that turns into pencil sketches?|Take On Me
+What are the names of the couple in Bon Jovi's "Livin' on a Prayer"?|Tommy and Gina
+What band recorded "Every Breath You Take"?|The Police
+What rap group teamed up with Aerosmith on "Walk This Way"?|Run-DMC
+What was the first music video shown on MTV?|Video Killed the Radio Star
+Who was the lead singer of Eurythmics?|Annie Lennox
+#'90s music
+Who was the lead singer of Nirvana?|Kurt Cobain
+What was Victoria Beckham's nickname in the Spice Girls?|Posh Spice
+Whose debut single was "...Baby One More Time"?|Britney Spears
+Who sang "My Heart Will Go On"?|Céline Dion
+What does TLC tell you not to go chasing?|Waterfalls
+Gwen Stefani was the lead singer of what band?|No Doubt
+What band recorded "Wonderwall"?|Oasis
+What Queen and David Bowie song shares its bass line with "Ice Ice Baby"?|Under Pressure
+What 1995 Alanis Morissette album includes "Ironic"?|Jagged Little Pill
+What Spanish duo recorded "Macarena"?|Los del Río
+#2000s music
+Who had a huge 2007 hit with "Umbrella"?|Rihanna
+Who sang "Crazy in Love" with Jay-Z?|Beyoncé
+What TV contest did Kelly Clarkson win in 2002?|American Idol
+"Lose Yourself" comes from what Eminem movie?|8 Mile
+What OutKast song made people want to shake things like a Polaroid picture?|Hey Ya!
+Where did Amy Winehouse famously say no to going?|Rehab
+What band recorded "Mr. Brightside"?|The Killers
+What 2004 Green Day album later became a Broadway musical?|American Idiot
+What animated "virtual band" recorded "Feel Good Inc."?|Gorillaz
+What duo had a 2006 hit called "Crazy"?|Gnarls Barkley
+#2010s and later music
+Who recorded "Shape of You"?|Ed Sheeran
+What do the numbers in Adele's album titles, such as 21 and 25, stand for?|Her age
+What Psy song was the first YouTube video to reach a billion views?|Gangnam Style
+Harry Styles got his start in what boy band?|One Direction
+Why did Taylor Swift call an album 1989?|It's the year she was born
+Who recorded "Old Town Road"?|Lil Nas X
+What Pharrell Williams hit came from the Despicable Me 2 soundtrack?|Happy
+What is the name of Billie Eilish's brother and producer?|Finneas
+What actor makes music as Childish Gambino?|Donald Glover
+In 2018 Kendrick Lamar became the first rapper to win what prestigious prize for music?|The Pulitzer Prize
+#Rock legends
+What English city did the Beatles come from?|Liverpool
+Mick Jagger sings for what band?|The Rolling Stones
+Who is nicknamed "The Boss"?|Bruce Springsteen
+Who was the original lead singer of Black Sabbath?|Ozzy Osbourne
+What country did AC/DC form in?|Australia
+What guitarist set his guitar on fire at the 1967 Monterey Pop Festival?|Jimi Hendrix
+What instrument did Dave Grohl play in Nirvana?|Drums
+U2 formed in what city?|Dublin
+What band recorded "Smoke on the Water"?|Deep Purple
+Who was the Beatles' drummer right before Ringo Starr?|Pete Best
+#Musicals
+Who created and first starred in Hamilton?|Lin-Manuel Miranda
+Wicked tells the backstory of characters from what classic story?|The Wizard of Oz
+What are the names of the two teens in love in Grease?|Danny and Sandy
+In what city does The Phantom of the Opera take place?|Paris
+What is the family's last name in The Sound of Music?|Von Trapp
+What is the name of Little Orphan Annie's dog?|Sandy
+What Shakespeare play is West Side Story based on?|Romeo and Juliet
+In Les Misérables, what did Jean Valjean steal to end up in prison?|A loaf of bread
+Cats is based on poems by what writer?|T. S. Eliot
+Rent is based on what Puccini opera?|La Bohème
+@Science and nature
+#Space
+What is the largest planet in our solar system?|Jupiter
+What planet is known as the Red Planet?|Mars
+What galaxy do we live in?|The Milky Way
+Who was the second person to walk on the Moon?|Buzz Aldrin
+What is the hottest planet in our solar system?|Venus
+About how many minutes does sunlight take to reach Earth?|About 8
+What planet is tipped so far over that it spins on its side?|Uranus
+What space telescope was launched in 1990 and later repaired by astronauts?|Hubble
+What is Saturn's largest moon?|Titan
+What was the first artificial satellite, launched in 1957?|Sputnik (Sputnik 1)
+#The human body
+What is the body's largest organ?|The skin
+What type of blood cells fight infection?|White blood cells
+How many chambers does the human heart have?|Four
+What is the longest bone in the body?|The femur (thigh bone)
+How many bones does a typical adult have?|206
+What organ makes insulin?|The pancreas
+What is the medical name for the voice box?|The larynx
+In what part of the body is the smallest bone found?|The ear (the stapes)
+What blood type is the universal donor for red blood cells?|O negative
+What flap keeps food out of your windpipe when you swallow?|The epiglottis
+#Animals
+What is the fastest land animal?|The cheetah
+What is a baby kangaroo called?|A joey
+What is the only mammal that can truly fly?|The bat
+What is a group of lions called?|A pride
+What sleepy Australian animal has fingerprints very much like a human's?|The koala
+How many hearts does an octopus have?|Three
+What color is a polar bear's skin under its fur?|Black
+Name one of the two kinds of mammal that lay eggs.|The platypus or the echidna
+What animal makes cube-shaped poop?|The wombat
+What small, furry, rock-climbing African animal is one of the elephant's closest living relatives?|The hyrax
+#Under the sea
+What is the largest animal ever known to have lived?|The blue whale
+What is the largest ocean?|The Pacific
+What whale is famous for its long spiral tusk?|The narwhal
+In what sea creature does the male carry and give birth to the young?|The seahorse
+What is the largest fish in the world?|The whale shark
+What tiny animals build reefs?|Corals (coral polyps)
+What is the deepest known ocean trench?|The Mariana Trench
+Orcas are the largest members of what animal family?|Dolphins
+What color is a horseshoe crab's blood?|Blue
+What percentage of Earth's surface is covered by water: about 51, 61, 71 or 81?|About 71 percent
+#Prehistoric life
+What plant-eating dinosaur had three horns on its face?|Triceratops
+What space object is blamed for wiping out the dinosaurs?|An asteroid
+What hairy, tusked relative of the elephant lived through the ice age?|The woolly mammoth
+What living animals are direct descendants of dinosaurs?|Birds
+What dinosaur had plates along its back and spikes on its tail?|Stegosaurus
+What do you call a scientist who studies fossils?|A paleontologist
+What period came right after the Jurassic?|The Cretaceous
+What Los Angeles tar pits are full of ice age fossils?|The La Brea Tar Pits
+A real Velociraptor was about as big as what Thanksgiving bird?|A turkey
+The crater from the dinosaur-killing impact is in what modern country?|Mexico
+#Elements and chemistry
+What is the chemical formula for water?|H2O
+What gas makes party balloons float?|Helium
+What element has the symbol Au?|Gold
+What metal is liquid at room temperature?|Mercury
+What element are diamonds made of?|Carbon
+What gas makes up most of the air we breathe?|Nitrogen
+What is the pH of pure water?|7
+What element has the symbol K?|Potassium
+What element did Marie Curie name after her home country?|Polonium
+What is the lightest metal?|Lithium
+#Weather and Earth
+What is the calm center of a hurricane called?|The eye
+What is molten rock called once it reaches the surface?|Lava
+The Enhanced Fujita scale measures the strength of what?|Tornadoes
+What single word covers rain, snow, sleet and hail?|Precipitation
+What was the name of the supercontinent that broke apart into today's continents?|Pangaea
+What nickname is given to the belt of volcanoes around the Pacific?|The Ring of Fire
+At what temperature are Fahrenheit and Celsius the same?|Minus 40
+In what layer of the atmosphere is most of the ozone layer?|The stratosphere
+What type of rock forms when magma or lava cools?|Igneous
+What are puffy, flat-bottomed, fair-weather clouds called?|Cumulus
+#Inventions
+Who received the first US patent for the telephone in 1876?|Alexander Graham Bell
+What did the Wright brothers fly in 1903?|An airplane
+A weak glue made by accident at 3M led to what office product?|Post-it Notes
+Who brought the movable-type printing press to Europe?|Johannes Gutenberg
+What medicine did Alexander Fleming discover thanks to mold?|Penicillin
+What fastener was inspired by burrs stuck to a dog's fur?|Velcro
+What explosive did Alfred Nobel invent?|Dynamite
+A melted candy bar near radar equipment led to what kitchen appliance?|The microwave oven
+Who invented the World Wide Web?|Tim Berners-Lee
+What 1940s movie star co-invented a frequency-hopping radio system?|Hedy Lamarr
+#Computers and the internet
+What does "www" stand for?|World Wide Web
+Who founded Amazon?|Jeff Bezos
+How many bits are in a byte?|Eight
+What does CPU stand for?|Central processing unit
+Who wrote the first version of Facebook in his college dorm?|Mark Zuckerberg
+In what year did the first iPhone go on sale?|2007
+What programming language is named after a British comedy group?|Python
+What was the name of Microsoft's animated paper clip helper?|Clippy (Clippit)
+What 19th-century Englishwoman is often called the first computer programmer?|Ada Lovelace
+The first video uploaded to YouTube was filmed at what kind of place?|A zoo
+#Plants and gardens
+What process do plants use to turn sunlight into food?|Photosynthesis
+What kind of tree grows from an acorn?|An oak
+What popular red fruit wears its seeds on the outside?|The strawberry
+What is a giant panda's main food?|Bamboo
+What plant from the Carolinas snaps shut on insects?|The Venus flytrap
+What are the tallest trees in the world?|Coast redwoods
+What pigment makes leaves green?|Chlorophyll
+What word describes trees that drop their leaves every year?|Deciduous
+Vanilla comes from what kind of flower?|An orchid
+Saffron comes from what flower?|A crocus
+@World and history
+#World capitals
+What is the capital of Japan?|Tokyo
+What is the capital of Italy?|Rome
+What is the capital of Canada?|Ottawa
+What is the capital of Egypt?|Cairo
+What is the capital of Australia?|Canberra
+What is the capital of Brazil?|Brasília
+What is the capital of Turkey?|Ankara
+What is the capital of New Zealand?|Wellington
+What is the capital of Morocco?|Rabat
+What is the capital of Mongolia?|Ulaanbaatar
+#The 50 states
+What is the largest US state by area?|Alaska
+What state is nicknamed the Sunshine State?|Florida
+What is the smallest US state by area?|Rhode Island
+What is the only state whose name is one syllable?|Maine
+What state is home to Mount Rushmore?|South Dakota
+What is the only state named after a president?|Washington
+What was the first state to ratify the Constitution?|Delaware
+Name the four states that meet at the Four Corners.|Arizona, Colorado, New Mexico and Utah
+What is the only letter that isn't in any state's name?|Q
+What state has the only one-house state legislature?|Nebraska
+#US cities
+What is known as the Windy City?|Chicago
+What city is most famous for its Mardi Gras parades?|New Orleans
+The Space Needle is in what city?|Seattle
+The Gateway Arch is in what city?|St. Louis
+In what city can you see the Liberty Bell?|Philadelphia
+What city is home to the Alamo?|San Antonio
+Motown Records was born in what city?|Detroit
+In what city is the Rock and Roll Hall of Fame?|Cleveland
+What is the least populous state capital?|Montpelier, Vermont
+What is the only state capital with three words in its name?|Salt Lake City
+#Extreme geography
+What is the tallest mountain above sea level?|Mount Everest
+What is the largest hot desert?|The Sahara
+What is the largest country by area?|Russia
+What is the smallest country in the world?|Vatican City
+What is the world's largest island?|Greenland
+What is the longest mountain range on land?|The Andes
+What is the deepest lake in the world?|Lake Baikal
+The shore of what body of water is the lowest dry land on Earth?|The Dead Sea
+The world's tallest waterfall, Angel Falls, is in what country?|Venezuela
+Counting overseas territories, what country spans the most time zones?|France
+#Name that country~What country do these clues describe?
+Maple syrup, hockey and poutine|Canada
+Kangaroos, the Outback and Sydney|Australia
+It's shaped like a boot|Italy
+K-pop, kimchi and Samsung|South Korea
+Machu Picchu, llamas and Lima|Peru
+Fjords, Edvard Munch and Oslo|Norway
+Tango, gauchos and Buenos Aires|Argentina
+Angkor Wat is pictured on its flag|Cambodia
+Timbuktu is one of its cities|Mali
+It is completely surrounded by South Africa|Lesotho
+#Famous landmarks
+What country gave the Statue of Liberty to the United States?|France
+In what Italian city is the famous leaning tower?|Pisa
+In what country is the Taj Mahal?|India
+Big Ben is in what city?|London
+The Christ the Redeemer statue looks over what city?|Rio de Janeiro
+In what country is Stonehenge?|England
+The ancient city of Petra is carved into rock in what country?|Jordan
+What are the giant stone statues on Easter Island called?|Moai
+What architect designed the Sagrada Família in Barcelona?|Antoni Gaudí
+Hagia Sophia is in what city?|Istanbul
+#US presidents
+Who was the first president?|George Washington
+Whose face is on the five-dollar bill?|Abraham Lincoln
+Who is the only president to have resigned?|Richard Nixon
+Who served as president the longest?|Franklin D. Roosevelt
+What president was the teddy bear named after?|Theodore Roosevelt
+Who was a peanut farmer before becoming president?|Jimmy Carter
+Who was the youngest person ever elected president?|John F. Kennedy
+Who was the first president to serve two terms that weren't back to back?|Grover Cleveland
+Who became president when Lincoln was killed?|Andrew Johnson
+What president died about a month after taking office?|William Henry Harrison
+#American history
+What document was adopted on July 4, 1776?|The Declaration of Independence
+What ship brought the Pilgrims to Plymouth in 1620?|The Mayflower
+What war was fought from 1861 to 1865?|The Civil War
+Harriet Tubman led people to freedom along what secret network?|The Underground Railroad
+In 1773, protesters dumped tea into what city's harbor?|Boston
+What country sold Alaska to the United States?|Russia
+What Shoshone woman traveled with Lewis and Clark?|Sacagawea
+What 1803 deal roughly doubled the size of the country?|The Louisiana Purchase
+In what city did Rosa Parks refuse to give up her bus seat?|Montgomery, Alabama
+What constitutional amendment gave women the right to vote?|The 19th
+#The ancient world
+What were the rulers of ancient Egypt called?|Pharaohs
+What sneaky wooden gift helped the Greeks take Troy?|The Trojan Horse
+What volcano buried Pompeii?|Mount Vesuvius
+What civilization built Machu Picchu?|The Inca
+What number does the Roman numeral L stand for?|50
+What Greek city-state was famous for the 300 warriors at Thermopylae?|Sparta
+The Rosetta Stone helped scholars read what kind of writing?|Egyptian hieroglyphs
+By what name do we know the date Julius Caesar was killed?|The Ides of March (March 15)
+Alexander the Great was king of what land?|Macedonia (Macedon)
+What wedge-shaped writing was used in Mesopotamia?|Cuneiform
+#The 20th century
+What wall came down in 1989?|The Berlin Wall
+What famous ship sank in April 1912?|The Titanic
+In what year did people first walk on the Moon?|1969
+Who was Britain's prime minister for most of World War II?|Winston Churchill
+Who left prison in 1990 and became president of South Africa in 1994?|Nelson Mandela
+The D-Day landings took place in what region of France?|Normandy
+What nuclear plant exploded in 1986?|Chernobyl
+What British leader was known as the Iron Lady?|Margaret Thatcher
+What 13-day standoff in 1962 nearly led to nuclear war?|The Cuban Missile Crisis
+Whose assassination in Sarajevo set off World War I?|Archduke Franz Ferdinand
+#Flags
+How many stripes are on the American flag?|13
+What color is the circle on Japan's flag?|Red
+A white cross on a red square is the flag of what country?|Switzerland
+What is the United Kingdom's flag commonly called?|The Union Jack
+A blue stripe over a yellow stripe is the flag of what country?|Ukraine
+A red dragon appears on the flag of what part of the UK?|Wales
+A green cedar tree appears on what country's flag?|Lebanon
+What is the only country whose flag isn't a rectangle or square?|Nepal
+What US state flag includes the Union Jack?|Hawaii
+What African country's flag shows a modern rifle?|Mozambique
+#Myths and legends
+Who was the king of the Greek gods?|Zeus
+Who is the Norse god of thunder?|Thor
+Who had snakes for hair and turned people to stone?|Medusa
+What creature was half man, half bull?|The Minotaur
+What was the weak spot on Achilles?|His heel
+What was the Roman name for the goddess of love?|Venus
+What three-headed dog guards the Greek underworld?|Cerberus
+What is the hall where fallen Norse warriors feast?|Valhalla
+What Egyptian god has the head of a jackal?|Anubis
+Who was doomed to push a boulder uphill forever?|Sisyphus
+#Trailblazing women
+Who was the first woman to fly solo across the Atlantic?|Amelia Earhart
+Who won Nobel Prizes for her work on radioactivity?|Marie Curie
+What author and activist lost her sight and hearing as a toddler?|Helen Keller
+What talk show host famously gave everyone in her audience a car?|Oprah Winfrey
+Who is known as the founder of modern nursing?|Florence Nightingale
+What animals did Jane Goodall study?|Chimpanzees
+Who was the first American woman in space?|Sally Ride
+Who was the first woman on the US Supreme Court?|Sandra Day O'Connor
+What NASA mathematician was played by Taraji P. Henson in Hidden Figures?|Katherine Johnson
+Who was the first woman in space?|Valentina Tereshkova
+#Crime and mystery
+Who is Sherlock Holmes's partner?|Dr. Watson
+What is the name of the van in Scooby-Doo?|The Mystery Machine
+Alcatraz sits in what city's bay?|San Francisco
+What nickname was given to the unknown killer in London in 1888?|Jack the Ripper
+What mustached Belgian detective did Agatha Christie create?|Hercule Poirot
+What crime finally sent Al Capone to prison?|Tax evasion
+How did the hijacker known as D.B. Cooper escape in 1971?|He parachuted out of the plane
+Who is the victim in the American version of the board game Clue?|Mr. Boddy
+What Boston museum lost 13 artworks in a 1990 robbery?|The Isabella Stewart Gardner Museum
+What outlaw couple was ambushed in Louisiana in 1934?|Bonnie and Clyde
+@Food and everyday life
+#Food around the world
+What fruit is guacamole made from?|Avocado
+What country gave us sushi?|Japan
+What dip is made from mashed chickpeas and tahini?|Hummus
+Paella comes from what country?|Spain
+What spicy fermented cabbage is served with most Korean meals?|Kimchi
+What are you eating if you order escargot?|Snails
+Haggis is a traditional dish of what country?|Scotland
+What Canadian dish is fries with gravy and cheese curds?|Poutine
+What Italian dessert has a name that means "pick me up"?|Tiramisu
+What spongy flatbread is eaten with Ethiopian food?|Injera
+#Snacks and candy
+What cookie do people twist, lick and dunk?|Oreo
+What candy tells you to "taste the rainbow"?|Skittles
+What chips come stacked in a tall can?|Pringles
+What candy is said to melt in your mouth, not in your hand?|M&M's
+What candy bar is made to be snapped into wafer fingers?|Kit Kat
+What chewy candy has jokes on its wrappers?|Laffy Taffy
+What flavor was the cream in the original Twinkies?|Banana
+What candy does Kramer accidentally drop into a surgery patient on Seinfeld?|A Junior Mint
+PEZ is short for the German word for what flavor?|Peppermint
+The first 3 Musketeers bars came in chocolate, vanilla and what third flavor?|Strawberry
+#In the kitchen
+At sea level, water boils at what temperature in Fahrenheit?|212 degrees
+What do you call an egg fried on one side with the yolk up?|Sunny-side up
+How many teaspoons are in a tablespoon?|Three
+What do you get when you whip egg whites with sugar?|Meringue
+How many tablespoons are in a quarter cup?|Four
+Pasta cooked until it's still a little firm is called what?|Al dente
+Flour and fat cooked together to thicken a sauce is called what?|A roux
+What is it called when you cut vegetables into thin matchsticks?|Julienne
+What French term means cooking sealed food in a warm water bath?|Sous vide
+What French phrase means having everything measured and ready before you cook?|Mise en place
+#Drinks
+What soft drink was invented in Atlanta in 1886?|Coca-Cola
+Wine is usually made from what fruit?|Grapes
+What drink is espresso with steamed milk and a thick layer of foam?|A cappuccino
+What drink has chewy tapioca balls in it?|Boba (bubble tea)
+Guinness comes from what country?|Ireland
+Sake is made from what grain?|Rice
+What tea is flavored with bergamot?|Earl Grey
+Tequila is made from what plant?|Agave
+What soda was first sold as "Brad's Drink"?|Pepsi
+What lemon-lime soda once contained lithium?|7UP
+#Fast food
+What restaurant is known for its golden arches?|McDonald's
+What military title does KFC's founder go by?|Colonel (Colonel Sanders)
+What is Burger King's signature burger?|The Whopper
+What chain is famous for closing on Sundays?|Chick-fil-A
+What chain is known for square beef patties?|Wendy's
+What chain used a talking Chihuahua in its 1990s ads?|Taco Bell
+What Dairy Queen treat is sometimes served upside down?|The Blizzard
+At what chain can you order fries "Animal Style"?|In-N-Out
+What are White Castle's small square burgers called?|Sliders
+What sandwich chain's name sounds like the initials of the Raffel Brothers?|Arby's
+#Slogans
+What company says "Just do it"?|Nike
+"Got ___?" Finish the famous ad.|Milk
+What insurance company has a quacking duck?|Aflac
+What store says "Save money. Live better."?|Walmart
+What company told people to "Think different"?|Apple
+What beauty brand says "Because you're worth it"?|L'Oréal
+What paper towel is "the quicker picker upper"?|Bounty
+What credit card said there are some things money can't buy?|Mastercard
+What car maker calls its product "the ultimate driving machine"?|BMW
+What company made "A diamond is forever" famous?|De Beers
+#Cars
+What Ford sports car is named after a wild horse?|The Mustang
+What luxury car brand has a prancing horse logo?|Ferrari
+What company made the Beetle?|Volkswagen
+What car brand has four linked rings for a logo?|Audi
+What car did Henry Ford first build on a moving assembly line?|The Model T
+Volvo was founded in what country?|Sweden
+What does VIN stand for?|Vehicle identification number
+What Chevrolet sports car has been around since 1953?|The Corvette
+What Italian car brand has a trident logo?|Maserati
+What was the name of the orange car on The Dukes of Hazzard?|The General Lee
+#Holidays
+What animal predicts the weather on February 2?|A groundhog
+How many reindeer pull Santa's sleigh, not counting Rudolph?|Eight
+How many nights does Hanukkah last?|Eight
+Día de los Muertos is most closely tied to what country?|Mexico
+What federal holiday is celebrated on June 19?|Juneteenth
+What is the Hindu festival of lights called?|Diwali
+On what date is Boxing Day?|December 26
+What New Year's Eve song is based on a Robert Burns poem?|Auld Lang Syne
+Cinco de Mayo marks a Mexican victory in what battle?|The Battle of Puebla
+What holiday honors seven principles from December 26 to January 1?|Kwanzaa
+#Money
+What is the currency of Japan?|The yen
+How many nickels are in a dollar?|20
+Whose face is on the hundred-dollar bill?|Benjamin Franklin
+What is the currency of the United Kingdom?|The pound (pound sterling)
+What animal stands for a rising stock market?|A bull
+What is the currency of India?|The rupee
+Whose face is on the ten-dollar bill?|Alexander Hamilton
+What does ATM stand for?|Automated teller machine
+What does IPO stand for?|Initial public offering
+The "rule of 72" estimates how long money takes to do what?|Double
+#Toys and board games
+What is the most expensive property in the US version of Monopoly?|Boardwalk
+What Danish company makes plastic building bricks?|LEGO
+What is the name of Barbie's longtime boyfriend?|Ken
+What chess piece moves in an L shape?|The knight
+In what game do you remove a patient's funny bone with tweezers?|Operation
+In what board game do you trade sheep, wheat, wood, brick and ore?|Catan
+How many squares are on a chessboard?|64
+How many points is the letter Q worth in Scrabble?|10
+The inventor of the Rubik's Cube came from what country?|Hungary
+What was the first toy advertised on television?|Mr. Potato Head
+#Fashion
+What kind of pants made Levi Strauss famous?|Blue jeans
+What brand makes colorful foam clogs full of holes?|Crocs
+What pleated garment is traditional Scottish dress?|A kilt
+What traditional Japanese robe is tied with a wide sash?|A kimono
+What fashion house uses two interlocking Cs?|Chanel
+UGG boots are traditionally made with the skin of what animal?|Sheep
+What designer is known for shoes with bright red soles?|Christian Louboutin
+What curved teardrop pattern was popular in the 1960s?|Paisley
+What fabric got its name from the French city of Nîmes?|Denim
+What British designer helped make the miniskirt famous?|Mary Quant
+#Throwback tech
+What portable Sony cassette player came out in 1979?|The Walkman
+Video rental stores asked you to "be kind" and do what?|Rewind
+What three words greeted AOL users when they had new email?|You've got mail
+What Japanese digital pet needed constant feeding in the 1990s?|A Tamagotchi
+What game came loaded on old Nokia phones?|Snake
+What kind of phone had a dial you turned with your finger?|A rotary phone
+What video format lost out to VHS?|Betamax
+What did the "Y2K bug" refer to?|Computers misreading the year 2000
+What file-sharing service launched in 1999 and upset the music industry?|Napster
+What was the name of Apple's 1990s handheld organizer?|The Newton
+#Famous pairs
+Who is Batman's sidekick?|Robin
+Who was Clyde's partner in crime?|Bonnie
+What do Ben and Jerry make?|Ice cream
+What two friends drive a convertible off a cliff at the end of a 1991 movie?|Thelma and Louise
+Who sang with Paul Simon on "The Sound of Silence"?|Art Garfunkel
+What comedy duo starred in Up in Smoke?|Cheech and Chong
+What did Siegfried and Roy work with in their Las Vegas act?|White tigers (and lions)
+Who was comedian Bud Abbott's partner?|Lou Costello
+Who founded Google with Larry Page?|Sergey Brin
+Who shared credit with James Watson for describing the structure of DNA?|Francis Crick
+@Words and numbers
+#What's that called?
+What do you call a spoon and fork combined?|A spork
+What do most people call the # symbol on social media?|A hashtag
+What is the & symbol called?|An ampersand
+What do you call a word that reads the same backward and forward?|A palindrome
+What is ringing in the ears called?|Tinnitus
+What is the word for the earthy smell after rain?|Petrichor
+What is the plastic tip of a shoelace called?|An aglet
+What is the dot over a lowercase i called?|A tittle
+What is the metal band that holds the eraser on a pencil?|A ferrule
+What is the area between your eyebrows called?|The glabella
+#Before and after~Two phrases share a word in the middle, like Pumpkin Pie Chart
+Fluffy fair food on a stick, plus a colorful kids' board game|Cotton Candy Land
+Disney's most famous rodent, plus a game where you catch one|Mickey Mouse Trap
+A boy wizard, plus the spinning tool used to shape clay|Harry Potter's Wheel
+A kids' game of quickly passing the spud, plus a cold picnic side dish|Hot Potato Salad
+A Jedi hero, plus Chuck Norris's crime-fighting TV role|Luke Skywalker, Texas Ranger
+The author of It, plus a giant ape|Stephen King Kong
+The band that made Rumours, plus a cheesy pasta dish|Fleetwood Mac and Cheese
+Eggy fried bread, plus a person everyone is talking about|French Toast of the Town
+The singer of "Bat Out of Hell," plus something from a bakery|Meat Loaf of Bread
+Superman's everyday identity, plus an Ohio university|Clark Kent State
+#Rhyme time~The answer is two words that rhyme
+An unhappy father|Sad dad
+A comical rabbit|Funny bunny
+A library thief|Book crook
+A phony reptile|Fake snake
+An angry manager|Cross boss
+An intelligent beginning|Smart start
+A bashful insect|Shy fly
+A distant sun|Far star
+A boring seabird|Dull gull
+A crustacean gangster|Lobster mobster
+#Finish the saying~Complete the old saying
+The early bird...|...catches the worm
+Actions speak...|...louder than words
+Don't count your chickens...|...before they hatch
+When in Rome...|...do as the Romans do
+People who live in glass houses...|...shouldn't throw stones
+A rolling stone...|...gathers no moss
+Necessity is...|...the mother of invention
+The road to hell is paved...|...with good intentions
+Fools rush in...|...where angels fear to tread
+Discretion is...|...the better part of valor
+#Borrowed words
+"Taco" and "patio" came to English from what language?|Spanish
+"Kindergarten" comes from what language?|German
+"Ninja" and "tsunami" come from what language?|Japanese
+"Ballet" and "bouquet" came to English from what language?|French
+"Telephone" is built from words meaning "far" and "sound" in what language?|Greek
+"Piano" and "graffiti" come from what language?|Italian
+"Smorgasbord" comes from what language?|Swedish
+"Shampoo" came to English from what language?|Hindi
+"Algebra" comes from what language?|Arabic
+"Robot" comes from what language?|Czech
+#What do the letters mean?~Say what the letters stand for
+DIY|Do it yourself
+FAQ|Frequently asked questions
+FOMO|Fear of missing out
+GPS|Global Positioning System
+RSVP: what is it asking you to do?|Please reply (répondez s'il vous plaît)
+NASA|National Aeronautics and Space Administration
+PDF|Portable Document Format
+SCUBA|Self-contained underwater breathing apparatus
+LASER: name any three of its five main words|Light amplification by stimulated emission of radiation
+CAPTCHA: what computer pioneer's name is the T?|Turing
+#One word, two meanings~One word fits both descriptions
+A flying mammal, or something you swing in baseball|Bat
+A tree's outer layer, or the sound a dog makes|Bark
+A season, or a metal coil|Spring
+The side of a river, or a place for your money|Bank
+A long-legged bird, or a machine on a building site|Crane
+A sweet dried fruit, or a romantic evening out|Date
+A kind of fish, or a very low voice|Bass
+A chess piece, or a black bird like a crow|Rook
+An herb in turkey stuffing, or a wise person|Sage
+To stick closely to something, or to split it apart|Cleave
+#Slang across the generations
+If something is "sus," what is it?|Suspicious
+In teen slang, what does "no cap" mean?|No lie, I'm serious
+In the 1960s and '70s, what did "bread" mean?|Money
+If someone tells you "you slayed," how did you do?|Great
+Someone with "rizz" has a lot of what?|Charm (flirting skill)
+In the 1960s, what was your "pad"?|Your home
+Who were "the fuzz" in the 1960s and '70s?|The police
+If a teenager calls a movie "mid," what do they think of it?|It's mediocre
+What did CB radio users mean by "10-4"?|OK, message received
+In old Westerns, what was the "hoosegow"?|Jail
+#Phobias and animal groups
+What is arachnophobia the fear of?|Spiders
+What is claustrophobia the fear of?|Small, enclosed spaces
+What is a group of wolves called?|A pack
+What is acrophobia the fear of?|Heights
+What is a group of crows called?|A murder
+What is a group of geese on the ground called?|A gaggle
+What is coulrophobia the fear of?|Clowns
+What is a group of owls called?|A parliament
+What is triskaidekaphobia the fear of?|The number 13
+What is a group of flamingos called?|A flamboyance
+#Starts with Q~Every answer starts with Q
+The most powerful piece in chess|Queen
+One fourth of a dollar|Quarter
+Any shape with four sides|Quadrilateral
+Warm melted cheese dip at a Mexican restaurant|Queso
+Keeping someone apart so an illness won't spread|Quarantine
+The sport played on broomsticks at Hogwarts|Quidditch
+A French tart of eggs, cheese and often bacon|Quiche
+The Canadian province where most people speak French|Quebec
+A pen made from a feather|Quill
+A state of not knowing what to do in a tough situation|Quandary
+#By the numbers
+How many days are in a leap year?|366
+How many sides does a stop sign have?|Eight
+How many cards are in a standard deck, without jokers?|52
+How many degrees are in a right angle?|90
+How many keys are on a standard piano?|88
+How many zeros are in one billion?|Nine
+How many hours are in a week?|168
+What is the only even prime number?|2
+What year is MCMLXXXIV in Roman numerals?|1984
+How many dots are on a pair of standard dice?|42
+@Sports
+#Football
+How many points is a touchdown worth, before the extra point?|Six
+How many players does each NFL team have on the field?|11
+With what team did Tom Brady win his first six Super Bowls?|The New England Patriots
+The Super Bowl trophy is named after what coach?|Vince Lombardi
+In what stadium do the Green Bay Packers play?|Lambeau Field
+How many yards deep is an NFL end zone?|10
+What NFL team did running back Walter Payton play for?|The Chicago Bears
+What position did Jerry Rice play?|Wide receiver
+What NFL team had a perfect season in 1972?|The Miami Dolphins
+What team won the first Super Bowl?|The Green Bay Packers
+#Basketball
+What number did Michael Jordan make famous with the Bulls?|23
+How many points is a free throw worth?|One
+For what NBA team did Kobe Bryant play his whole career?|The Los Angeles Lakers
+With what team did LeBron James start his NBA career?|The Cleveland Cavaliers
+How high is a regulation basketball rim?|10 feet
+What was the nickname of the 1992 US Olympic men's team?|The Dream Team
+Larry Bird played his whole NBA career for what team?|The Boston Celtics
+How many points did Wilt Chamberlain score in his record NBA game?|100
+Who invented basketball?|James Naismith
+What kind of fruit basket was used as the first hoop?|A peach basket
+#Baseball
+How many innings are in a regulation major league game?|Nine
+What player was known as "the Great Bambino"?|Babe Ruth
+What team did Jackie Robinson join in 1947?|The Brooklyn Dodgers
+What team ended a 108-year title drought in 2016?|The Chicago Cubs
+What stadium has a left field wall called the Green Monster?|Fenway Park
+What does RBI stand for?|Run batted in
+How many batters does a pitcher retire in a nine-inning perfect game?|27
+What Baltimore shortstop played in 2,632 games in a row?|Cal Ripken Jr.
+How many games long was Joe DiMaggio's famous hitting streak?|56
+Who holds the major league record for career hits?|Pete Rose
+#The Olympics
+How many rings are in the Olympic symbol?|Five
+The ancient Olympics were held in what country?|Greece
+Usain Bolt ran for what country?|Jamaica
+In what sport did Simone Biles win her gold medals?|Gymnastics
+What swimmer has won the most Olympic medals?|Michael Phelps
+What 1993 movie is about the Jamaican bobsled team?|Cool Runnings
+How many events are in a decathlon?|10
+In the 1980 "Miracle on Ice," what country did the US hockey team beat?|The Soviet Union
+In what city did Jesse Owens win four golds in 1936?|Berlin
+What was the first city to host the Summer Olympics three times?|London
+#Sports mix
+In tennis, what word means a score of zero?|Love
+How many holes are in a full round of golf?|18
+What trophy goes to the NHL champion?|The Stanley Cup
+What Brazilian legend won three World Cups?|Pelé
+What tennis major is played on grass?|Wimbledon
+What is a perfect score in bowling?|300
+In bowling, what are three strikes in a row called?|A turkey
+What was Muhammad Ali's birth name?|Cassius Clay
+What flowers are draped over the Kentucky Derby winner?|Roses
+What race is the second leg of horse racing's Triple Crown?|The Preakness Stakes
+@Books and art
+#Famous books
+Who wrote The Cat in the Hat?|Dr. Seuss
+Who wrote the Harry Potter books?|J. K. Rowling
+What kind of animal is Moby Dick?|A whale
+Who wrote Nineteen Eighty-Four?|George Orwell
+What is the name of the lawyer in To Kill a Mockingbird?|Atticus Finch
+Who wrote The Great Gatsby?|F. Scott Fitzgerald
+Who wrote Frankenstein?|Mary Shelley
+What is Sherlock Holmes's address?|221B Baker Street
+Who wrote The Handmaid's Tale?|Margaret Atwood
+Who wrote One Hundred Years of Solitude?|Gabriel García Márquez
+#Shakespeare and classics
+Who does Romeo fall in love with?|Juliet
+What miser is visited by ghosts in A Christmas Carol?|Ebenezer Scrooge
+What character says "To be, or not to be"?|Hamlet
+What tragedy do actors superstitiously call "the Scottish play"?|Macbeth
+Mr. Darcy appears in what Jane Austen novel?|Pride and Prejudice
+Who is said to have written the Odyssey?|Homer
+What does Don Quixote attack, thinking they're giants?|Windmills
+In Shakespeare's play, Caesar says "Et tu" to whom?|Brutus
+10 Things I Hate About You is based on what Shakespeare play?|The Taming of the Shrew
+Who is the villain in Othello?|Iago
+#Art
+Who painted the Mona Lisa?|Leonardo da Vinci
+What painter of The Starry Night cut off part of his own ear?|Vincent van Gogh
+Who painted the ceiling of the Sistine Chapel?|Michelangelo
+Who made art out of Campbell's soup cans?|Andy Warhol
+In what museum does the Mona Lisa hang?|The Louvre
+What artist painted melting clocks?|Salvador Dalí
+What Mexican painter is famous for self-portraits with flowers and bold eyebrows?|Frida Kahlo
+What is Edvard Munch's most famous work?|The Scream
+Who painted Girl with a Pearl Earring?|Johannes Vermeer
+Who painted American Gothic?|Grant Wood
+@FINAL
+World geography~What two countries share the longest land border in the world?|Canada and the United States
+Movies~What was the first film to win 11 Academy Awards?|Ben-Hur
+The human body~What internal organ can grow back to full size after more than half of it is removed?|The liver
+American history~What future president led the Union Army at the end of the Civil War?|Ulysses S. Grant
+Music~What orchestra instrument usually has 47 strings and seven pedals?|The harp
+Books~What novel opens with the line "Call me Ishmael"?|Moby-Dick
+Food history~What orange root vegetable was commonly purple before it was bred to be orange?|The carrot
+Space~What is the tallest volcano in the solar system?|Olympus Mons (on Mars)
+Inventions~What chess-playing IBM computer beat Garry Kasparov in 1997?|Deep Blue
+Television~What show's 1983 finale is the most-watched scripted episode in US TV history?|M*A*S*H
+World history~What empire was ruled by Suleiman the Magnificent?|The Ottoman Empire
+Animals~What is the only bird that can fly backward for long stretches?|The hummingbird
+Geography~What river flows through Vienna, Bratislava, Budapest and Belgrade?|The Danube
+Presidents~Who is the only president to also serve as chief justice of the United States?|William Howard Taft
+Words~What common English word means both "a warning" and, in Latin, "let the buyer beware" when followed by "emptor"?|Caveat
+Sports~What Grand Slam tennis tournament is played on clay?|The French Open (Roland-Garros)
+Art~What Dutch artist drew impossible staircases and hands drawing each other?|M. C. Escher
+Science~What scientist published On the Origin of Species?|Charles Darwin
+The ocean~What ship was found in 1985 by a team led by Robert Ballard?|The Titanic
+Business~What company was started by selling books from a Seattle-area garage?|Amazon
+The 1960s~What three-day festival drew over 400,000 people to a New York dairy farm?|Woodstock
+World cities~What city sits on two continents?|Istanbul
+US states~What two states each border eight others?|Tennessee and Missouri
+Famous firsts~Who was the first human in space?|Yuri Gagarin
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('kia.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kia.'+k,JSON.stringify(v))}catch{}}};
+// ---- question bank: @group, #category~hint, clue|answer (two clues per point level, easy to hard)
+const CATS=[],FINALS=[],GROUPS=[];let grp='';
+for(const l of $('#clues').textContent.trim().split('\n')){
+  if(l[0]==='@'){grp=l.slice(1);if(grp!=='FINAL')GROUPS.push(grp)}
+  else if(l[0]==='#'){const[n,h='']=l.slice(1).split('~');CATS.push({n,h,g:grp,c:[]})}
+  else{const[q,a]=l.split('|');if(grp==='FINAL'){const[c,t]=q.split('~');FINALS.push({c,q:t,a})}else CATS.at(-1).c.push([q,a])}
+}
+const CAT=Object.fromEntries(CATS.map(c=>[c.n,c]));
+const KEYS=['Q','P','Z','M','T','V','1','0'],COL=['#ff6b4a','#4b8bff','#ffb300','#b768ff','#ff7ab8','#1fc7b2','#8ac926','#c9b8a8'];
+const BODY=['M50 8C80 8 94 30 94 56S78 96 50 96 6 82 6 56 20 8 50 8Z','M24 10H76Q92 10 92 26V80Q92 96 76 96H24Q8 96 8 80V26Q8 10 24 10Z','M50 6Q58 6 63 16L95 80Q100 96 84 96H16Q0 96 5 80L37 16Q42 6 50 6Z','M50 5L63 17 81 15 84 33 97 46 88 62 91 80 73 84 62 97 50 90 38 97 27 84 9 80 12 62 3 46 16 33 19 15 37 17Z','M28 12Q36 2 50 8 64 2 72 12 90 12 88 32 100 44 92 60 98 80 80 88 70 100 50 94 30 100 20 88 2 80 8 60 0 44 12 32 10 12 28 12Z','M10 96V46A40 38 0 0 1 90 46V96L77 86 63 96 50 86 37 96 23 86Z','M50 4Q60 22 78 34 94 48 94 64 92 96 50 96 8 96 6 64 6 48 22 34 40 22 50 4Z','M27 10H73L96 50 73 96H27L4 50Z'];
+const MOUTH={ok:'<path d="M38 72Q50 80 62 72" fill="none" stroke="#2a1238" stroke-width="4" stroke-linecap="round"/>',yay:'<path d="M34 68H66Q64 88 50 88T34 68Z" fill="#2a1238"/><path d="M42 82Q50 76 58 82 54 88 50 88T42 82Z" fill="#ff5a4e"/>',sad:'<path d="M38 80Q50 68 62 80" fill="none" stroke="#2a1238" stroke-width="4" stroke-linecap="round"/>'};
+const face=(i,m='ok')=>{const r=i%3===1?6:15,id='f'+i+Math.random().toString(36).slice(2,7);return`<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><path d="${BODY[i]}"/></clipPath><path d="${BODY[i]}" fill="${COL[i]}"/><g clip-path="url(#${id})"><path d="M78 0H100V100H20Q84 92 78 0Z" fill="#2a1238" opacity=".16"/><ellipse cx="28" cy="22" rx="14" ry="7" fill="#fff" opacity=".4" transform="rotate(-35 28 22)"/></g>${[33,67].map(x=>`<rect x="${x-15}" y="35" width="30" height="28" rx="${r}" fill="#fff" stroke="#2a1238" stroke-width="4"/><circle cx="${x+(m==='sad'?0:2)}" cy="${m==='sad'?54:49}" r="5.5" fill="#2a1238"/>`).join('')}<path d="M47 47Q50 43 53 47" fill="none" stroke="#2a1238" stroke-width="4"/>${MOUTH[m]}</svg>`};
+// ---- state
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let seen=new Set(store.get('seen',[])),names=store.get('names',['Player 1','Player 2','Player 3']),opts={len:'2',mode:'buzz',time:'15',pen:'1',groups:GROUPS,...store.get('opts',{})},S=null,sound=store.get('sound',true),tick=0,left=0;
+opts.groups=opts.groups.filter(g=>GROUPS.includes(g));if(!opts.groups.length)opts.groups=[...GROUPS];
+const mark=k=>{seen.add(k);store.set('seen',[...seen])},save=()=>store.set('game',S);
+const fresh=c=>Math.min(...[0,2,4,6,8].map(t=>(!seen.has(c.n+':'+t))+(!seen.has(c.n+':'+(t+1)))));
+function pickCats(n,skip=[]){
+  const on=CATS.filter(c=>opts.groups.includes(c.g)&&!skip.includes(c.n));
+  if(on.filter(c=>fresh(c)).length<n){for(const c of on)if(!fresh(c))for(let i=0;i<10;i++)seen.delete(c.n+':'+i);store.set('seen',[...seen])}
+  const order=shuffle(on.filter(c=>fresh(c))).sort((a,b)=>fresh(b)-fresh(a)),out=[],cnt={},cap=Math.max(2,Math.ceil(6/opts.groups.length));
+  for(const c of order)if(out.length<n&&(cnt[c.g]||0)<cap){out.push(c);cnt[c.g]=(cnt[c.g]||0)+1}
+  for(const c of order)if(out.length<n&&!out.includes(c))out.push(c);
+  return shuffle(out);
+}
+const build=c=>({n:c.n,t:[0,2,4,6,8].map(t=>({i:shuffle([t,t+1].filter(i=>!seen.has(c.n+':'+i)))[0]??t}))});
+function newBoard(){
+  const skip=S.used;S.board=pickCats(6,skip).map(build);S.used=[...skip,...S.board.map(b=>b.n)];S.fresh=true;
+  for(const c of shuffle([0,1,2,3,4,5]).slice(0,S.round))S.board[c].t[2+(Math.random()*3|0)].w=1;
+  S.phase='board';
+}
+const val=r=>(r+1)*200*S.round,clue=()=>{const b=S.board[S.cur.c],t=b.t[S.cur.r],[q,a]=CAT[b.n].c[t.i];return{q,a,n:b.n,h:CAT[b.n].h}};
+// ---- sound
+let ac;const tone=(...ns)=>{if(!sound)return;try{ac??=new AudioContext();ns.forEach(([f,at,d=.15])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)})}catch{}};
+// ---- setup screen
+function setup(){
+  $('#cast').innerHTML=names.map((n,i)=>`<div class="seat">${face(i,i%2?'ok':'yay')}${names.length>2?`<button class="rm" data-rm="${i}" aria-label="Remove ${esc(n)}">×</button>`:''}<input id="name${i}" data-i="${i}" maxlength="14" value="${esc(n)}" aria-label="Player ${i+1} name" autocomplete="off"><small>Buzzes with <kbd>${KEYS[i]}</kbd></small></div>`).join('');
+  $('#topics').innerHTML=GROUPS.map((g,i)=>`<label><input type="checkbox" id="g${i}" value="${esc(g)}" ${opts.groups.includes(g)?'checked':''}>${esc(g)} (${CATS.filter(c=>c.g===g).length} topics)</label>`).join('');
+  for(const k of['len','mode','time','pen'])$('#o-'+k).value=opts[k];
+  $('#addp').disabled=names.length>7;const n=740-[...seen].filter(k=>!k.startsWith('final:')).length;$('#left').textContent=n<740?`${n} of 740 clues you haven't seen yet`:'';$('#wipe').hidden=n===740;
+}
+$('#cast').oninput=e=>{names[+e.target.dataset.i]=e.target.value;store.set('names',names)};
+$('#cast').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){names.splice(+b.dataset.rm,1);store.set('names',names);setup()}};
+$('#addp').onclick=()=>{names.push('Player '+(names.length+1));store.set('names',names);setup();$('#name'+(names.length-1)).select()};
+$('#opts').onchange=()=>{for(const k of['len','mode','time','pen'])opts[k]=$('#o-'+k).value;const g=[...document.querySelectorAll('#topics input:checked')].map(x=>x.value);opts.groups=g.length?g:[...GROUPS];store.set('opts',opts)};
+$('#wipe').onclick=()=>{seen=new Set;store.set('seen',[]);setup()};
+$('#start').onclick=()=>{S={players:names.map((n,i)=>({n:n.trim()||'Player '+(i+1),s:0})),round:1,ctl:Math.random()*names.length|0,used:[],undo:null,o:{...opts}};newBoard();tone([392,0],[523,.12],[659,.24,.3]);draw()};
+// ---- game screens
+const order=()=>S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s);
+function draw(){
+  save();$('#setup').hidden=!!S;$('#game').hidden=!S;clearInterval(tick);
+  if(!S)return setup();
+  const P=S.phase,c=S.cur;
+  $('#rname').textContent=P==='end'?'Final scores':P[0]==='f'?'Final question':S.o.len==='1'?'The board':S.round===1?'Board one':'Board two, double points';
+  $('#b-undo').disabled=!S.undo||P!=='board';$('#b-skip').hidden=P!=='board';$('#b-fix').hidden=P==='end';$('#b-snd').textContent=sound?'Sound on':'Sound off';
+  $('#b-skip').textContent=S.round<+S.o.len?'Skip to board two':'Skip to the final';$('#b-quit').textContent=P==='end'?'New game':'End game';
+  const top=Math.max(...S.players.map(p=>p.s));
+  $('#pods').hidden=P==='end';
+  $('#pods').innerHTML=S.players.map((p,i)=>{const on=P==='clue'&&c.q.includes(i),m=P==='clue'&&c.m[i]!=null?(c.m[i]?'yay':'sad'):p.s<0?'sad':p.s===top&&top>0?'yay':'ok';
+    return`<button class="pod${on?' in':P==='board'&&i===S.ctl?' ctl':''}" data-p="${i}" aria-label="${esc(p.n)}, ${p.s} points${P==='clue'?', buzz in':''}">${face(i,m)}<span class="n">${esc(p.n)}</span><span class="s${p.s<0?' neg':''}">${p.s.toLocaleString()}</span>${P==='clue'&&!c.w?`<kbd>${KEYS[i]}</kbd>`:''}</button>`}).join('');
+  $('#stage').innerHTML=VIEW[P]();
+  if(P==='board')$('#rname').append(` · ${S.players[S.ctl].n} picks`);
+  if(P==='clue'&&!c.show&&c.q.length&&+S.o.time&&!c.up)timer(+S.o.time);
+  if(P==='fq')timer(45);
+}
+function timer(n){
+  const end=Date.now()+(left||n*1000),total=n*1000;left=0;
+  tick=setInterval(()=>{const r=end-Date.now(),i=$('#tb i');if(i)i.style.width=Math.max(0,r/total*100)+'%';left=Math.max(1,r);if(r<=0){clearInterval(tick);left=0;if(S.cur)S.cur.up=1;tone([220,0,.25],[165,.22,.4]);const t=$('#tmsg');if(t)t.textContent="Time's up"}},100);
+}
+const top=(a,b)=>`<div class="top">${esc(a)}${b?`<span>${esc(b)}</span>`:''}</div>`;
+const VIEW={
+  board:()=>`<div id="board">${S.board.map((b,c)=>`<div class="col"><div class="head">${esc(b.n)}${S.fresh?`<button data-swap="${c}" aria-label="Swap ${esc(b.n)} for another topic">Swap</button>`:''}</div>${b.t.map((t,r)=>`<button class="tile" data-c="${c}" data-r="${r}" ${t.d?'disabled':''} aria-label="${esc(b.n)} for ${val(r)}">${t.d?'':val(r)}</button>`).join('')}</div>`).join('')}</div>`,
+  bet(){const p=S.players[S.ctl],mx=Math.max(p.s,1000*S.round);return`<div class="card">${top(clue().n,clue().h)}<div><h2 class="big q">Wager clue!</h2><p>Only ${esc(p.n)} answers this one. Bet up to ${mx.toLocaleString()}.</p><div class="bet"><label>Your bet<input id="bet" type="number" inputmode="numeric" min="0" max="${mx}" step="100" value="${Math.min(mx,val(S.cur.r))}"></label></div></div><div class="acts"><button class="go" data-act="bet">Show the clue</button><button data-act="allin">Bet it all</button></div></div>`},
+  clue(){const c=S.cur,x=clue(),has=c.q.length;let won=false;
+    const who=has?`${S.players[c.q[0]].n} answers${c.q.length>1?', then '+c.q.slice(1).map(i=>S.players[i].n).join(', '):''}`:'Buzz in with your key, or tap your name';
+    return`<div class="card">${top(`${x.n} for ${(c.w?c.bet:val(c.r)).toLocaleString()}`,x.h)}<div><h2 class="q">${esc(x.q)}</h2>${c.show?`<div class="a big">${esc(x.a)}</div>`:''}</div>${c.show
+    ?`<div><div class="judge">${c.q.map(i=>{const off=won;if(c.m[i]===1)won=true;return off?'':`<div>${esc(S.players[i].n)}<button class="y" data-m="1" data-i="${i}" aria-pressed="${c.m[i]===1}">Right</button><button class="n" data-m="0" data-i="${i}" aria-pressed="${c.m[i]===0}">Wrong</button></div>`}).join('')||'<span>Nobody buzzed. If someone had it, tap their name below.</span>'}</div><div class="acts" style="margin-top:14px"><button class="go" data-act="done" ${pending()?'disabled':''}>Back to the board</button></div></div>`
+    :`<div><p id="tmsg" style="margin:0 0 10px;font-weight:800">${c.up?"Time's up":esc(who)}</p>${has&&+S.o.time?`<div id="tb"><i style="width:${c.up?0:100}%"></i></div>`:''}<div class="acts" style="margin-top:14px"><button class="go" data-act="show">Show the answer</button></div>${has&&!c.w&&S.players.length>1?'<p style="margin:10px 0 0">Think they got it wrong? Buzz in too and say your own answer.</p>':''}</div>`}</div>`},
+  fbet:()=>`<div class="card">${top('The final topic is')}<div><h2 class="q">${esc(S.f.c)}</h2><p>Everyone bets in secret. Look away while others type, and grab something to write on.</p><div class="bet">${S.players.map((p,i)=>`<label>${esc(p.n)}<input class="hide" id="fb${i}" inputmode="numeric" autocomplete="off" aria-label="Secret bet for ${esc(p.n)}"><small>Up to ${Math.max(p.s,1000).toLocaleString()}</small></label>`).join('')}</div></div><div class="acts"><button class="go" data-act="fq">Lock in the bets</button></div></div>`,
+  fq:()=>`<div class="card">${top(S.f.c,'Write your answer down')}<h2 class="q">${esc(S.f.q)}</h2><div><p id="tmsg" style="margin:0 0 10px;font-weight:800">45 seconds</p><div id="tb"><i></i></div><div class="acts" style="margin-top:14px"><button class="go" data-act="fa">Show the answer</button></div></div></div>`,
+  fa:()=>`<div class="card">${top(S.f.c,'Show your answers')}<div><h2 class="q">${esc(S.f.q)}</h2><div class="a big">${esc(S.f.a)}</div></div><div><div class="judge">${S.players.map((p,i)=>`<div>${esc(p.n)} bet ${S.f.b[i].toLocaleString()}<button class="y" data-m="1" data-i="${i}" aria-pressed="${S.f.m[i]===1}">Right</button><button class="n" data-m="0" data-i="${i}" aria-pressed="${S.f.m[i]===0}">Wrong</button></div>`).join('')}</div><div class="acts" style="margin-top:14px"><button class="go" data-act="end" ${S.players.some((p,i)=>S.f.m[i]==null)?'disabled':''}>See who won</button></div></div></div>`,
+  end(){const o=order(),w=o.filter(p=>p.s===o[0].s),mx=Math.max(1,o[0].s);return`<div class="card">${top('')}<div><h2 class="q" style="margin-bottom:64px">${esc(w.map(p=>p.n).join(' and '))} ${w.length>1?'tie for the win!':'wins!'}</h2><div class="win">${o.map(p=>`<div style="padding-bottom:${10+Math.max(0,p.s)/mx*90}px">${face(p.i,p.s===o[0].s?'yay':p.s<0?'sad':'ok')}<br>${esc(p.n)}<div class="big" style="width:auto;padding:0">${p.s.toLocaleString()}</div></div>`).join('')}</div></div><div class="acts"><button class="go" data-act="again">Play again, same players</button></div></div>`}
+};
+const pending=()=>{for(const i of S.cur.q){if(S.cur.m[i]==null)return true;if(S.cur.m[i]===1)return false}return false};
+function buzz(i,tap){const c=S?.cur;if(S?.phase!=='clue'||c.w||!S.players[i]||c.q.includes(i)||(c.show&&!tap))return;if(c.up&&!c.show)c.up=0;left=0;c.q.push(i);tone([523+i*60,0],[784+i*60,.1]);draw()}
+function toFinal(){let k=FINALS.map((f,i)=>i).filter(i=>!seen.has('final:'+i));if(!k.length){FINALS.forEach((f,i)=>seen.delete('final:'+i));k=FINALS.map((f,i)=>i)}const i=shuffle(k)[0];S.f={...FINALS[i],i,b:[],m:{}};S.phase='fbet';S.cur=null}
+const next=()=>{if(S.round<+S.o.len){S.round++;newBoard()}else toFinal()};
+function show(){if(S.phase==='clue'&&!S.cur.show){S.cur.show=1;left=0;draw()}}
+const ACT={
+  show,bet(all){const p=S.players[S.ctl],mx=Math.max(p.s,1000*S.round);S.cur.bet=all===true?mx:Math.min(mx,Math.max(0,Math.round(+$('#bet').value||0)));S.cur.q=[S.ctl];S.phase='clue'},allin(){ACT.bet(true)},
+  done(){const c=S.cur,v=c.w?c.bet:val(c.r);S.undo=S.players.map(p=>p.s);let hit=-1;
+    for(const i of c.q){if(c.m[i]===1){S.players[i].s+=v;hit=i;break}if(c.m[i]===0&&(c.w||+S.o.pen))S.players[i].s-=v}
+    S.ctl=S.o.mode==='turns'?(S.ctl+1)%S.players.length:hit>=0?hit:S.ctl;S.cur=null;S.phase='board';if(S.board.every(b=>b.t.every(t=>t.d)))next()},
+  fq(){S.f.b=S.players.map((p,i)=>Math.min(Math.max(p.s,1000),Math.max(0,parseInt($('#fb'+i).value.replace(/\D/g,''))||0)));S.phase='fq';left=0;mark('final:'+S.f.i)},
+  fa(){S.phase='fa';left=0},
+  end(){S.players.forEach((p,i)=>p.s+=S.f.m[i]?S.f.b[i]:-S.f.b[i]);S.phase='end';tone([523,0],[659,.15],[784,.3],[1047,.45,.6])},
+  again(){S={...S,players:S.players.map(p=>({n:p.n,s:0})),round:1,used:[],undo:null,cur:null,f:null};newBoard()}
+};
+$('#stage').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.swap!=null){const c=+d.swap,w=S.board[c].t.findIndex(t=>t.w),n=pickCats(1,S.used)[0];if(!n)return;S.used.push(n.n);S.board[c]=build(n);if(w>=0)S.board[c].t[w].w=1}
+  else if(d.c!=null){const t=S.board[d.c].t[d.r];t.d=1;S.fresh=false;left=0;mark(S.board[d.c].n+':'+t.i);S.cur={c:+d.c,r:+d.r,w:t.w,q:S.o.mode==='turns'&&!t.w?[S.ctl]:[],m:{}};S.phase=t.w?'bet':'clue';t.w?tone([659,0],[784,.1],[988,.2],[1319,.3,.4]):tone([440,0,.1])}
+  else if(d.m!=null){const m=(S.f&&S.phase==='fa'?S.f:S.cur).m;m[d.i]=+d.m;+d.m?tone([659,0],[880,.1,.25]):tone([233,0,.3])}
+  else if(d.act)ACT[d.act]();
+  draw();
+};
+$('#pods').onclick=e=>{const b=e.target.closest('[data-p]');if(b)buzz(+b.dataset.p,true)};
+addEventListener('keydown',e=>{if(!S||e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('#dlg').open||/INPUT|SELECT/.test(e.target.tagName))return;
+  const i=KEYS.indexOf(e.key.toUpperCase());if(i>=0)return buzz(i);
+  if((e.key==='Enter'||e.key===' ')&&S.phase==='clue'&&!S.cur.show&&e.target.tagName!=='BUTTON'){e.preventDefault();show()}});
+const dlg=$('#dlg'),ask=h=>{dlg.innerHTML=h;dlg.showModal()};
+dlg.onclick=e=>{const a=e.target.dataset.d;if(!a)return;if(a==='fix')S.players.forEach((p,i)=>p.s=Math.round(+$('#fx'+i).value||0));if(a==='skip')next();if(a==='quit')S=null;dlg.close();if(a!=='no')draw()};
+$('#b-fix').onclick=()=>ask(`<h2>Fix scores</h2>${S.players.map((p,i)=>`<label>${esc(p.n)}<input id="fx${i}" type="number" step="100" value="${p.s}"></label>`).join('')}<div class="acts"><button class="go" data-d="fix">Save scores</button><button data-d="no">Cancel</button></div>`);
+$('#b-skip').onclick=()=>ask(`<h2>${S.round<+S.o.len?'Move on to board two?':'Move on to the final?'}</h2><p>The clues left on this board will be saved for another game.</p><div class="acts"><button class="go" data-d="skip">Move on</button><button data-d="no">Keep playing</button></div>`);
+$('#b-quit').onclick=()=>{if(S.phase==='end'){S=null;return draw()}ask('<h2>End this game?</h2><p>The scores will be cleared. Clues you have seen stay marked as seen.</p><div class="acts"><button class="go" data-d="quit">End the game</button><button data-d="no">Keep playing</button></div>')};
+$('#b-undo').onclick=()=>{S.players.forEach((p,i)=>p.s=S.undo[i]);S.undo=null;draw()};
+$('#b-snd').onclick=()=>{sound=!sound;store.set('sound',sound);$('#b-snd').textContent=sound?'Sound on':'Sound off'};
+$('#b-full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch?.(()=>{$('#b-full').hidden=true})};
+const boot=d=>{S=d?.S??store.get('game',null);if(d?.seen)seen=new Set(d.seen);draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,seen:[...seen]}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}
+</script>
+</body></html>
