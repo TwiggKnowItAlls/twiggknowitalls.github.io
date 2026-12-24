@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Know-It-Alls buzzer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b3d">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@500;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#050b3d;--blue:#1226c4;--gold:#ffcf4a;--red:#c81e36;--green:#0f8a52;--dim:#b9c3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:#fff;background:var(--night) radial-gradient(120% 70% at 50% -10%,#2438d8,transparent 70%) no-repeat;font:500 18px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+#wrap{min-height:100%;display:grid;grid-template-rows:auto 1fr;padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));max-width:560px;margin:auto}
+#me{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:800}
+#me svg{width:48px;height:48px;flex:none}#me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#me b{margin-left:auto;color:var(--gold);font:400 30px/1 Anton,Impact,sans-serif}
+#net{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;background:#fff;color:#7a0d1c;font-weight:800;text-align:center;border-radius:12px;padding:10px;z-index:3;max-width:536px;margin:auto}
+#app{display:grid;align-content:center;gap:16px;text-align:center;padding-block:12px}
+h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:46px;color:var(--gold)}h2{font-size:32px}
+p{margin:0}.dim{color:var(--dim)}
+.cat{color:var(--gold);font-weight:800}
+.clue{font-size:20px;font-weight:700;max-height:30vh;overflow:auto}
+.ans{background:#fff;color:#0a1470;border-radius:14px;padding:12px 16px;font-size:24px;font-weight:800;justify-self:center}
+button,input{font:inherit;color:inherit}
+button{min-height:52px;border:0;border-radius:14px;padding:10px 18px;font-weight:800;background:#fff;color:#0a1470;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--gold);color:#241500;font-size:22px;min-height:60px}
+button.link{background:none;color:#fff;text-decoration:underline;font-weight:700}
+button.right{background:var(--green);color:#fff}button.wrong{background:var(--red);color:#fff}
+button[aria-pressed=false]{opacity:.55}button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:3px}
+form{display:grid;gap:14px;text-align:left}label{font-weight:800;display:grid;gap:6px}
+input{font-size:22px;min-height:58px;border:0;border-radius:14px;padding:8px 16px;background:#fff;color:#0a1470;width:100%;font-weight:800}
+#code{text-transform:uppercase;letter-spacing:.3em;font:400 38px/1 Anton,Impact,sans-serif;text-align:center;padding-left:calc(16px + .3em)}
+.err{background:#fff;color:#7a0d1c;border-radius:12px;padding:10px 14px;font-weight:800}
+/* the buzzer */
+#buzz{justify-self:center;width:min(78vw,48vh,340px);aspect-ratio:1;border-radius:50%;padding:0;font:400 clamp(44px,15vw,68px)/1 Anton,Impact,sans-serif;color:#fff;background:radial-gradient(circle at 38% 28%,#ff6a78,#d3162f 45%,#93061b);box-shadow:0 14px 0 #5c0210,0 14px 0 10px #0c1577,0 24px 50px 10px #0008;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;opacity:1}
+#buzz:active{transform:translateY(8px);box-shadow:0 6px 0 #5c0210,0 6px 0 10px #0c1577,0 14px 30px 8px #0008}
+#buzz:disabled{background:radial-gradient(circle at 38% 28%,#4b59c9,#25329b 50%,#151f6d);box-shadow:0 14px 0 #0b1247,0 14px 0 10px #0c1577;color:#c6cfff;font-size:clamp(28px,9vw,42px)}
+#buzz.first{background:radial-gradient(circle at 38% 28%,#fff1b8,#ffcf4a 45%,#d99400);box-shadow:0 14px 0 #8a5c00,0 14px 0 10px #0c1577,0 0 70px 24px #ffcf4a88;color:#241500}
+#buzz.live{animation:glow 1s infinite alternate}@keyframes glow{to{filter:brightness(1.18)}}
+#say{min-height:2.8em;font-size:22px;font-weight:800;padding-top:22px}
+/* host helper */
+.rows{display:grid;gap:10px}.rows>div{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;text-align:left;font-weight:800}
+.acts{display:grid;gap:12px}
+.mini{display:grid;gap:12px;text-align:left}.mini div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mini b{grid-column:1/-1;font-size:16px}
+.mini button{background:var(--blue);color:var(--gold);padding:0;min-height:46px;font:400 19px/1 Anton,Impact,sans-serif}.mini button:disabled{opacity:.2}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-height:480px) and (orientation:landscape){#buzz{width:min(60vh,240px)}#app{gap:8px}.clue{max-height:22vh}#say{padding-top:18px}}
+</style></head><body>
+<div id="wrap"><div id="me"></div><main id="app"></main></div>
+<div id="net" role="status" hidden></div>
+<script src="shared.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), esc = kiaEsc;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('kiaplay.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kiaplay.' + k, JSON.stringify(v)); } catch {} } };
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+
+let me = store.get('me') || { id: KiaNet.id(), name: '' }, last = store.get('last'); // last = {code, role}: rejoin by itself after a reload
+let code = cleanCode(location.hash.slice(1)) || cleanCode(last?.code), role = 'player';
+let on = false, net = null, st = null, hs = null, heard = 0, began = 0, note = '', dup = null, over = false, waitHost = false;
+let clock = [], sentKey = 0, wagerSent = null, betSent = null, ansSent = null, key = '';
+store.set('me', me);
+
+// ---- clock: work out the big screen's clock so buzzes are ranked by when they were pressed, not by when they arrived
+const offset = () => clock.length ? [...clock].sort((a, b) => a.rtt - b.rtt)[0].off : null;
+const hostNow = () => offset() == null ? null : performance.now() + offset();
+function sync(n = 5) { if (!net) return; net.send({ t: 'sync', id: me.id, a: performance.now() }); if (n > 1) setTimeout(sync, 260, n - 1); }
+
+const mine = () => st ? st.pl.findIndex(p => p.id === me.id) : -1;
+const hello = (x = {}) => net?.send({ t: role === 'host' ? 'hostme' : 'join', id: me.id, name: me.name, ...x });
+
+async function connect() {
+  net?.close(); net = null; on = true; st = hs = dup = null; over = waitHost = false; heard = 0; began = Date.now(); clock = []; note = '';
+  history.replaceState(null, '', '#' + code); store.set('me', me); store.set('last', { code, role });
+  render();
+  if (!window.crypto?.subtle) { note = 'This page needs to be opened from its secure (https) address.'; on = false; return render(); }
+  stayAwake();
+  const n = await KiaNet.open(code, 'player', onMsg, k => { if (k) { hello(); sync(); } status(); });
+  if (on) net = n; else n.close();
+}
+function leave(msg = '') { net?.close(); on = false; net = st = hs = null; over = false; store.set('last', null); last = null; note = msg; key = ''; render(); }
+
+function onMsg(m) {
+  if (m.t === 'state') {
+    if (st && m.v <= st.v) return;
+    if (st?.ph === 'fq' && m.ph === 'fa' && ansSent == null && $('#fans-v')?.value.trim()) sendAns($('#fans-v').value); // the host moved on before they pressed the button
+    heard = Date.now(); st = m; over = false;
+    if (role === 'player' && m.gone?.includes(me.id)) { me = { id: KiaNet.id(), name: me.name }; store.set('me', me); return leave('The host took you off the list. You can join again.'); }
+    if (role === 'player' && mine() < 0 && !dup) hello();
+    if (m.ph !== 'bet') wagerSent = null;
+    if (m.ph !== 'fbet') betSent = null;
+    if (m.ph !== 'fq' && m.ph !== 'fa') ansSent = null;
+    render(); status();
+  } else if (m.t === 'bye') { over = true; render(); }
+  else if (m.to !== me.id) return;
+  else if (m.t === 'sync') { const now = performance.now(), rtt = now - m.a; clock.push({ rtt, off: m.b - (m.a + now) / 2 }); if (clock.length > 10) clock.shift(); }
+  else if (m.t === 'dup') { dup = m.n; render(); }
+  else if (m.t === 'full') leave('That game is full.');
+  else if (m.t === 'host') { if (hs && m.v <= hs.v) return; heard = Date.now(); waitHost = false; hs = m; render(); }
+  else if (m.t === 'wait') { heard = Date.now(); waitHost = true; render(); }
+  else if (m.t === 'nohost') leave('The big screen said no to that. Ask the host.');
+}
+
+// ---- keep in touch
+setInterval(() => {
+  if (!net) return;
+  if (role === 'host' ? !hs : (mine() < 0 && !dup)) hello(); else net.send({ t: 'here', id: me.id });
+}, 3000);
+setInterval(() => net && sync(2), 25000);
+setInterval(status, 1000);
+function status() {
+  const el = $('#net'); let t = '';
+  if (net && !over && heard) t = !net.up ? 'Reconnecting…' : Date.now() - heard > 13000 ? 'Can’t hear the big screen. Trying again…' : '';
+  el.hidden = !t; if (el.textContent !== t) el.textContent = t;
+  if (net && !st && !hs && !heard && Date.now() - began > 9000) render();
+}
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hidAt = Date.now(); return; }
+  if (net && Date.now() - hidAt > 4000) { clock = []; net.wake(); hello(); sync(); }
+  stayAwake();
+});
+addEventListener('online', () => net?.wake());
+let lock = null;
+async function stayAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch {} }
+
+// ---- the buzzer
+let again = 0;
+function buzz() {
+  if (!st || st.ph !== 'clue' || !st.open || st.out.includes(mine()) || sentKey === st.open) return;
+  sentKey = st.open; navigator.vibrate?.(60);
+  const m = { t: 'buzz', id: me.id, k: st.open, at: hostNow() };
+  net.send(m); clearInterval(again);
+  let n = 0; again = setInterval(() => { if (st?.open !== m.k || ++n > 12) return clearInterval(again); net.send(m); }, 500); // resend until the big screen has decided
+  render();
+}
+
+// ---- screens. Each returns [key, html]; the page is only rebuilt when the key changes, so typing is never wiped
+const betForm = (id, max, label) => `<form id="${id}"><label for="${id}-v">${label}<input id="${id}-v" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"></label><button class="go">Lock it in</button></form><p class="dim">Up to ${kiaMoney(max)}</p>`;
+function screen() {
+  if (!on) return ['join' + note, `<h1>Know-It-Alls</h1>${note ? `<p class="err" role="alert">${esc(note)}</p>` : ''}
+    <form id="join"><label for="code">Game code<input id="code" value="${esc(code)}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" required></label>
+    <label for="name">Your name<input id="name" value="${esc(me.name)}" maxlength="14" autocomplete="off" required></label>
+    <button class="go">Join the game</button></form><button class="link" data-b="hostme">I’m the host: show me the answers</button>`];
+  if (over) return ['over', `<h2>That game is over</h2><p>Thanks for playing!</p><button class="go" data-b="leave">Join another game</button>`];
+  if (role === 'host') return hostScreen();
+  if (dup) return ['dup' + dup, `<h2>There’s already a ${esc(dup)}</h2><p>Were you playing before and got disconnected?</p><div class="acts"><button class="go" data-b="itsme">Yes, that’s me</button><button data-b="notme">No, I’m new</button></div>`];
+  const i = mine();
+  if (i < 0) return Date.now() - began > 9000 && !heard
+    ? ['lost', `<h2>Can’t find game ${esc(code)}</h2><p>Check the code on the big screen. Still looking…</p><button class="go" data-b="leave">Change the code</button>`]
+    : ['find', `<h2>Joining ${esc(code)}…</h2>`];
+  const P = st.ph, p = st.pl[i], ctl = st.pl[st.ctl]?.n;
+  if (P === 'lobby') return ['lobby', `<h2>You’re in!</h2><p>Your buzzer shows up here when the game starts. Keep this page open.</p><button class="link" data-b="leave">Leave the game</button>`];
+  if (P === 'board') return ['board' + st.ctl + ctl, i === st.ctl ? `<h2>Your pick!</h2><p>Call out a topic and an amount.</p>` : `<h2>${esc(ctl)} is picking</h2><p class="dim">Get your thumb ready.</p>`];
+  if (P === 'bet') return i !== st.ctl ? ['betw', `<p class="cat">Wager clue!</p><h2>Only ${esc(ctl)} plays this one</h2>`]
+    : wagerSent != null ? ['betd' + wagerSent, `<h2>You bet ${kiaMoney(wagerSent)}</h2><p>The clue is coming up on the big screen.</p>`]
+    : ['bet', `<p class="cat">${esc(st.cat)}</p><h2>Wager clue!</h2>${betForm('wager', st.max, 'How much will you risk?')}`];
+  if (P === 'clue') return clueScreen(i);
+  if (P === 'fbet') return st.got.includes(i) ? ['fbd', `<h2>Bet locked in</h2><p>Waiting for everyone else.</p>`]
+    : ['fbet', `<p class="cat">Final topic</p><h2>${esc(st.cat)}</h2>${betForm('fbet', Math.max(p.s, 1000), 'Your secret bet')}`];
+  if (P === 'fq') return !st.in.includes(i) ? ['fqx', `<h2>Final question</h2><p>You joined after the bets, so sit back and watch.</p>`]
+    : st.got.includes(i) ? ['fqd', `<h2>Answer locked in</h2>${ansSent ? `<p class="ans">${esc(ansSent)}</p>` : ''}<p>Fingers crossed!</p>`]
+    : ['fq', `<p class="cat">${esc(st.cat)}</p><p class="clue">${esc(st.q)}</p><form id="fans"><label for="fans-v">Your answer<input id="fans-v" maxlength="60" autocomplete="off"></label><button class="go">Lock it in</button></form><p id="secs" class="dim"></p>`];
+  if (P === 'fa') { const m = st.m[i]; return ['fa' + m, `<h2>${m === 1 ? 'You got it!' : m === 0 ? 'Not this time' : 'The answer was'}</h2><p class="ans">${esc(st.a)}</p>`]; }
+  if (P === 'end') { const place = st.pl.filter(q => q.s > p.s).length + 1; return ['end' + place + p.s, `${kiaBig(i, place === 1)}<h1>${place === 1 ? 'You win!' : ['', '', '2nd', '3rd'][place] ? ['', '', '2nd', '3rd'][place] + ' place' : place + 'th place'}</h1><h2>${kiaMoney(p.s)}</h2><p class="dim">Stay here if you’re playing again.</p>`]; }
+  return ['?', ''];
+}
+const kiaBig = (i, win) => `<div style="width:150px;margin:auto">${kiaFace(i, win ? 'yay' : 'ok')}</div>`;
+function clueScreen(i) {
+  const n = j => esc(st.pl[j]?.n ?? ''), out = st.out.includes(i), v = st.m[i];
+  const head = `<p class="cat">${esc(st.cat)} · ${kiaMoney(st.val)}</p>`;
+  if (st.show) return ['show' + v, `${head}<h2>${v === 1 ? 'Right! +' + kiaMoney(st.val) : v === 0 ? 'Not this time' : 'The answer was'}</h2><p class="ans">${esc(st.a)}</p>`];
+  let cls = '', txt = 'Wait', say = 'The buzzer opens in a moment.', on = false;
+  if (st.ans === i) { cls = 'first'; txt = 'You’re up!'; say = 'Say your answer out loud!'; }
+  else if (st.ans >= 0) { txt = 'Locked'; say = `${n(st.ans)} ${st.w ? 'is playing for a wager.' : 'got it first.'}`; }
+  else if (out) { txt = 'Locked'; say = v === 0 ? 'Not this time. Someone else gets a go.' : 'You’ve had your go.'; }
+  else if (st.open && sentKey === st.open) { txt = 'Buzzed!'; say = 'Checking who was first…'; }
+  else if (st.open) { cls = 'live'; txt = 'BUZZ'; say = 'Know it? Hit it!'; on = true; }
+  return ['clue' + cls + txt + say, `${head}<p class="clue">${esc(st.q)}</p><button id="buzz" class="${cls}" ${on ? '' : 'disabled'}>${txt}</button><p id="say" role="status">${say}</p>`];
+}
+function hostScreen() {
+  if (!hs) return waitHost ? ['hw', `<h2>Click Allow on the big screen</h2><p>That lets this phone see the answers and run the game.</p>`]
+    : Date.now() - began > 9000 && !heard ? ['lost', `<h2>Can’t find game ${esc(code)}</h2><p>Check the code on the big screen. Still looking…</p><button class="go" data-b="leave">Change the code</button>`] : ['find', `<h2>Finding game ${esc(code)}…</h2>`];
+  const h = hs;
+  return ['h' + JSON.stringify([h.k, h.title, h.btns, h.rows]), `<h2>${esc(h.title)}</h2>${h.q ? `<p class="clue">${esc(h.q)}</p>` : ''}${h.a ? `<p class="ans">${esc(h.a)}</p>` : ''}
+    ${h.rows?.length ? `<div class="rows">${h.rows.map(r => `<div><span>${esc(r.n)}${r.x ? `<br><span class="dim">${esc(r.x)}</span>` : ''}</span><button class="right" data-act="m:1:${+r.i}" aria-pressed="${r.m === 1}">Right</button><button class="wrong" data-act="m:0:${+r.i}" aria-pressed="${r.m === 0}">Wrong</button></div>`).join('')}</div>` : ''}
+    <div class="acts">${h.btns.map(b => `<button class="${b.a === 'right' ? 'right' : b.a === 'wrong' ? 'wrong' : b.go ? 'go' : ''}" data-act="${esc(b.a)}" ${b.dis ? 'disabled' : ''}>${esc(b.l)}</button>`).join('')}</div>
+    ${h.board ? `<div class="mini">${h.board.map((b, c) => `<div><b>${esc(b.n)}</b>${b.t.map((d, r) => `<button data-act="pick:${c}:${r}" ${d ? 'disabled' : ''}>${kiaMoney(b.v[r])}</button>`).join('')}</div>`).join('')}</div>` : ''}`];
+}
+function render() {
+  const [k, html] = screen(), i = mine(), p = st?.pl[i];
+  $('#me').innerHTML = net && role === 'player' && p ? `${kiaFace(i, st.ph === 'clue' && st.m[i] === 0 ? 'sad' : 'ok')}<span>${esc(p.n)}</span><b>${kiaMoney(p.s)}</b>` : role === 'host' && net ? '<span>Host phone</span><button class="link" data-b="leave" style="margin-left:auto">Leave</button>' : '';
+  if (k !== key) { key = k; $('#app').innerHTML = html; if (k === 'betd') scrollTo(0, 0); }
+}
+setInterval(() => { // final question countdown; sends whatever is typed when time runs out
+  if (st?.ph !== 'fq' || !$('#fans')) return;
+  const left = st.end - (hostNow() ?? Date.now());
+  $('#secs').textContent = left > 0 ? Math.ceil(left / 1000) + ' seconds left' : 'Time’s up';
+  if (left <= 0 && $('#fans-v').value.trim() && ansSent == null) sendAns($('#fans-v').value);
+}, 250);
+
+// ---- sending that repeats until the big screen confirms
+function until(done, m) { net.send(m); let n = 0; const t = setInterval(() => { if (done() || !net || ++n > 20) return clearInterval(t); net.send(m); }, 900); }
+function sendAns(v) { ansSent = v.trim().slice(0, 60); until(() => st?.ph !== 'fq' || st.got.includes(mine()), { t: 'ans', id: me.id, v: ansSent }); }
+const num = id => Math.max(0, parseInt($(id).value.replace(/\D/g, '')) || 0);
+
+document.addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target.id;
+  if (f === 'join') {
+    code = cleanCode($('#code').value); me.name = $('#name').value.trim().slice(0, 14);
+    if (code.length < 4) { note = 'The game code is four letters.'; return render(); }
+    if (!me.name) return;
+    role = 'player'; connect();
+  } else if (f === 'wager') { wagerSent = Math.min(st.max, num('#wager-v')); until(() => st?.ph !== 'bet' || st.bet != null, { t: 'wager', id: me.id, v: wagerSent }); render(); }
+  else if (f === 'fbet') { betSent = num('#fbet-v'); e.target.querySelector('button').disabled = true; until(() => st?.ph !== 'fbet' || st.got.includes(mine()), { t: 'bet', id: me.id, v: betSent }); }
+  else if (f === 'fans') { e.target.querySelector('button').disabled = true; sendAns($('#fans-v').value); }
+});
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('#buzz')) { e.preventDefault(); buzz(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'buzz') return buzz(); // keyboard and screen-reader users
+  if (b.dataset.act) { net.send({ t: 'act', id: me.id, k: hs.k, a: b.dataset.act }); return; }
+  const d = b.dataset.b;
+  if (d === 'leave') leave();
+  if (d === 'itsme') { const as = dup; dup = null; hello({ as }); render(); }
+  if (d === 'notme') { dup = null; hello({ fresh: 1 }); render(); }
+  if (d === 'hostme') { code = cleanCode($('#code').value); if (code.length < 4) { note = 'Type the game code first, then tap the host link.'; return render(); } role = 'host'; connect(); }
+});
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('#buzz')) e.preventDefault(); });
+addEventListener('hashchange', () => { const c = cleanCode(location.hash.slice(1)); if (c && c !== code) { if (net) leave(); code = c; key = ''; render(); } });
+
+if (last && last.code === code && (me.name || last.role === 'host')) { role = last.role; connect(); } else render();
+}
+</script>
+</body></html>
